@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tactical Barbell Zulu: Persistent 6-Week Tracker</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #34495e;
+            --accent: #27ae60;
+            --background: #f4f7f6;
+            --text: #333;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        h1, h2 { text-align: center; color: var(--primary); }
+        .input-section {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        .input-group { display: flex; flex-direction: column; }
+        label { margin-bottom: 5px; font-weight: bold; }
+        input {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 30px;
+        }
+        th, td { padding: 12px; text-align: center; border-bottom: 1px solid #eee; }
+        th { background-color: var(--primary); color: white; }
+        .info-box {
+            background: #e8f4fd;
+            border-left: 5px solid #3498db;
+            padding: 15px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+        .reset-btn {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: block;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>TB Zulu 6-Week Persistent Tracker</h1>
+    
+    <div class="info-box">
+        <strong>Data Persistence:</strong> Your 1RMs are saved automatically to your browser's local storage. 
+        Lifts are calculated using a 90% Training Max[cite: 38].
+    </div>
+
+    <div class="input-section">
+        <div class="input-group">
+            <label for="squat">Squat 1RM</label>
+            <input type="number" id="squat" placeholder="e.g. 300" oninput="saveAndCalculate()">
+        </div>
+        <div class="input-group">
+            <label for="bench">Bench Press 1RM</label>
+            <input type="number" id="bench" placeholder="e.g. 225" oninput="saveAndCalculate()">
+        </div>
+        <div class="input-group">
+            <label for="ohp">Overhead Press 1RM</label>
+            <input type="number" id="ohp" placeholder="e.g. 135" oninput="saveAndCalculate()">
+        </div>
+        <div class="input-group">
+            <label for="deadlift">Deadlift 1RM</label>
+            <input type="number" id="deadlift" placeholder="e.g. 405" oninput="saveAndCalculate()">
+        </div>
+    </div>
+
+    <table id="progressionTable">
+        <thead>
+            <tr>
+                <th>Week</th>
+                <th>% of TM</th>
+                <th>Reps/Sets</th>
+                <th>Squat</th>
+                <th>Bench</th>
+                <th>OHP</th>
+                <th>Deadlift</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+
+    <button class="reset-btn" onclick="resetData()">Clear Saved Data</button>
+
+    <script>
+        const progression = [
+            { week: 1, pct: 0.70, reps: "3-5 Sets of 5" },
+            { week: 2, pct: 0.80, reps: "3-5 Sets of 5" },
+            { week: 3, pct: 0.90, reps: "3-4 Sets of 3" },
+            { week: 4, pct: 0.75, reps: "3-5 Sets of 5" },
+            { week: 5, pct: 0.85, reps: "3-5 Sets of 3" },
+            { week: 6, pct: 0.95, reps: "3-4 Sets of 1-2" }
+        ];
+
+        function saveAndCalculate() {
+            const data = {
+                squat: document.getElementById('squat').value,
+                bench: document.getElementById('bench').value,
+                ohp: document.getElementById('ohp').value,
+                deadlift: document.getElementById('deadlift').value
+            };
+            
+            // Save to LocalStorage
+            localStorage.setItem('tbZuluData', JSON.stringify(data));
+            renderTable(data);
+        }
+
+        function renderTable(data) {
+            const tm = 0.90; // Training Max [cite: 38]
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '';
+
+            progression.forEach(item => {
+                const row = document.createElement('tr');
+                const calc = (val) => val > 0 ? Math.round(val * tm * item.pct) : '-';
+
+                row.innerHTML = `
+                    <td>${item.week}</td>
+                    <td>${Math.round(item.pct * 100)}%</td>
+                    <td>${item.reps}</td>
+                    <td><strong>${calc(data.squat)}</strong></td>
+                    <td><strong>${calc(data.bench)}</strong></td>
+                    <td><strong>${calc(data.ohp)}</strong></td>
+                    <td><strong>${calc(data.deadlift)}</strong></td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        function loadSavedData() {
+            const saved = localStorage.getItem('tbZuluData');
+            if (saved) {
+                const data = JSON.parse(saved);
+                document.getElementById('squat').value = data.squat;
+                document.getElementById('bench').value = data.bench;
+                document.getElementById('ohp').value = data.ohp;
+                document.getElementById('deadlift').value = data.deadlift;
+                renderTable(data);
+            } else {
+                renderTable({squat:0, bench:0, ohp:0, deadlift:0});
+            }
+        }
+
+        function resetData() {
+            if (confirm("Reset all 1RM data?")) {
+                localStorage.removeItem('tbZuluData');
+                location.reload();
+            }
+        }
+
+        // Initialize on load
+        window.onload = loadSavedData;
+    </script>
+</body>
+</html>
